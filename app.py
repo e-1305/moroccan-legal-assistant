@@ -2,14 +2,15 @@ import streamlit as st
 import os
 import dotenv
 import uuid
-import pysqlite3
 
 
-# check if it's linux so it works on Streamlit Cloud
-if os.name == 'posix':
+# Streamlit Cloud ships an old sqlite3: use pysqlite3 where it is installed (Linux only)
+try:
     __import__('pysqlite3')
     import sys
     sys.modules['sqlite3'] = sys.modules.pop('pysqlite3')
+except ImportError:
+    pass
 
 from langchain_openai import ChatOpenAI, AzureChatOpenAI
 from langchain.schema import HumanMessage, AIMessage

@@ -1,4 +1,3 @@
-
 ## Moroccan Legal Assistant RAG (Streamlit)
 
 An AI‑powered **Moroccan legal assistant** built with **Python**, **Streamlit**, and **LangChain**.  
@@ -27,19 +26,16 @@ You can chat with **documents** and **websites** about Moroccan law using a Retr
   - Chunking and embedding.
   - Building and querying the Chroma vector database.
   - RAG‑style streaming responses.
-- `rag_langchain.ipynb` – Notebook for experimentation and prototyping.
+- `docs/` – Moroccan legal texts to upload in the app: Constitution (2011), Family Code, Penal Code, Commercial Code.
 - `requirements.txt` – Python dependencies.
-- `.env` – Local environment variables (NOT for Git; use `.env.example` as a template).
 - `.env.example` – Example env file with placeholder keys.
 - `.gitignore` – Ensures venv, `.env`, cache, and temp files are not committed.
-
-Treat the `rag_llm_app` folder as the root of your GitHub repository.
 
 ---
 
 ### Environment Variables
 
-This app uses `python-dotenv` to load variables from `.env` in the `rag_llm_app` directory.
+This app uses `python-dotenv` to load variables from `.env` in the project folder.
 
 Copy the example file:
 
@@ -57,18 +53,16 @@ AZ_OPENAI_ENDPOINT="https://your-azure-openai-resource.openai.azure.com/"
 AZ_OPENAI_API_KEY="your-azure-openai-api-key-here"
 ```
 
-**Security note**:  
-Never commit `.env` with real keys to GitHub. The `.gitignore` in this project already ignores `.env`.
-
-Also, because real keys were previously stored in `.env`, you should **rotate/regenerate** those keys in your OpenAI and Azure dashboards before making this repository public.
+Never commit `.env`: it is already in `.gitignore`.
 
 ---
 
 ### Installation & Local Run
 
-From inside the `rag_llm_app` folder:
-
 ```bash
+git clone https://github.com/e-1305/moroccan-legal-assistant
+cd moroccan-legal-assistant
+
 # 1. Create and activate a virtual environment
 python -m venv venv
 source venv/bin/activate        # On Windows: venv\Scripts\activate
@@ -103,32 +97,8 @@ Open the URL shown in the terminal (usually `http://localhost:8501`) to use the 
    - If RAG is enabled:
      - The question + chat history are used to create a search query.
      - Relevant chunks are retrieved from Chroma.
-     - The LLM generates an answer using these chunks as context.
+     - The LLM generates an answer using these chunks as context. It may also draw on its general knowledge and does not cite pages, so check answers against the source text.
    - Responses are streamed back to the UI.
-
----
-
-### Preparing for GitHub
-
-- **Recommended repo root**: use the `rag_llm_app` directory as the root of your GitHub repository.
-- **Do NOT commit**:
-  - `venv/` (virtual environment)
-  - `.env` (real secrets)
-  - `__pycache__/`, temporary files, or local DB files
-- **Already handled** by `.gitignore`:
-  - Virtual environments, `.env`, caches, and other common artefacts.
-
-You can now safely initialize a git repo in this folder and push to GitHub:
-
-```bash
-cd rag_llm_app
-git init
-git add .
-git commit -m "Initial commit: Moroccan Legal Assistant RAG"
-git branch -M main
-git remote add origin <your-github-repo-url>
-git push -u origin main
-```
 
 ---
 
