@@ -1,22 +1,24 @@
-import streamlit as st
 import os
-import dotenv
+import sys
 import uuid
 
+import dotenv
+import streamlit as st
 
-# Streamlit Cloud ships an old sqlite3: use pysqlite3 where it is installed (Linux only)
+# Chroma needs a recent sqlite3. On Linux (e.g. Streamlit Cloud) swap in
+# pysqlite3-binary when it is installed; elsewhere keep the system sqlite3.
 try:
-    __import__('pysqlite3')
-    import sys
-    sys.modules['sqlite3'] = sys.modules.pop('pysqlite3')
+    __import__("pysqlite3")
+    sys.modules["sqlite3"] = sys.modules.pop("pysqlite3")
 except ImportError:
     pass
 
-from langchain_openai import ChatOpenAI, AzureChatOpenAI
-from langchain.schema import HumanMessage, AIMessage
+from langchain_openai import ChatOpenAI, AzureChatOpenAI  # noqa: E402
+from langchain_core.messages import HumanMessage, AIMessage  # noqa: E402
 
-from rag_methods import (
-    load_doc_to_db, 
+from rag_methods import (  # noqa: E402
+    load_corpus_to_db,
+    load_doc_to_db,
     load_url_to_db,
     stream_llm_response,
     stream_llm_rag_response,
@@ -64,14 +66,17 @@ if "messages" not in st.session_state:
 # --- Side Bar LLM API Tokens ---
 with st.sidebar:
     if "AZ_OPENAI_API_KEY" not in os.environ:
-        default_openai_api_key = os.getenv("OPENAI_API_KEY") if os.getenv("OPENAI_API_KEY") is not None else ""  # only for development environment, otherwise it should return None
+        # A key from the environment stays on the server. It must never be used as
+        # the widget's value: that would send it to every visitor's browser.
+        env_openai_api_key = os.getenv("OPENAI_API_KEY", "")
         with st.popover("🔐 OpenAI"):
-            openai_api_key = st.text_input(
+            typed_openai_api_key = st.text_input(
                 "Introduce your OpenAI API Key (https://platform.openai.com/)", 
-                value=default_openai_api_key, 
                 type="password",
-                key="openai_api_key",
+                key="openai_api_key_input",
             )
+        openai_api_key = typed_openai_api_key or env_openai_api_key
+        st.session_state.openai_api_key = openai_api_key
     else:
         openai_api_key = None
         st.session_state.openai_api_key = None
@@ -118,7 +123,15 @@ else:
             st.button("Clear Chat", on_click=lambda: st.session_state.messages.clear(), type="primary")
 
         st.header("RAG Sources:")
-            
+
+        # One-click demo: index the Moroccan legal codes shipped in ./corpus
+        st.button(
+            "📚 Load Moroccan legal codes",
+            on_click=load_corpus_to_db,
+            help="Family Code, Commercial Code, Penal Code, 2011 Constitution",
+            use_container_width=True,
+        )
+
         # File upload input for RAG with documents
         st.file_uploader(
             "📄 Upload a document", 
@@ -172,9 +185,6 @@ else:
             st.markdown(prompt)
 
         with st.chat_message("assistant"):
-            message_placeholder = st.empty()
-            full_response = ""
-
             messages = [HumanMessage(content=m["content"]) if m["role"] == "user" else AIMessage(content=m["content"]) for m in st.session_state.messages]
 
             if not st.session_state.use_rag:
